@@ -21,6 +21,7 @@ import org.jspecify.annotations.NonNull;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 public class EditPresetScreen extends AbstractItemWidget {
     private final String presetName;
@@ -175,7 +176,7 @@ public class EditPresetScreen extends AbstractItemWidget {
     protected void checkItemId() {
         itemId = this.inputField.getValue().trim();
         if (!itemId.isEmpty()) {
-            itemId = itemId.toLowerCase().replace(" ", "_");
+            itemId = itemId.toLowerCase(Locale.ROOT).replace(" ", "_");
             String normalItemName = itemId;
 
             if (!itemId.contains(":")) {
