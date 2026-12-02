@@ -16,7 +16,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Debug(export = true)
 @Mixin(AddEntriesHandler.class)
-
 public class AddEntriesHandlerMixin {
     @Unique
     private final static KeyOptions options = ItemBlockerClient.getOptions();
