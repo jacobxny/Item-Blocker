@@ -1,12 +1,12 @@
-package com.itemblocker.api.screen.util;
+package com.itemblocker.api.screen.elements;
 
 import com.itemblocker.api.screen.AbstractItemWidget;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.AbstractWidget;
-import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
-import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.InputWithModifiers;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -16,7 +16,7 @@ import org.jspecify.annotations.NonNull;
 
 import java.util.function.BooleanSupplier;
 
-public class AnimatedButton extends AbstractWidget {
+public class AnimatedButton extends AbstractButton {
 
     public Identifier texture;
     public int x;
@@ -24,6 +24,7 @@ public class AnimatedButton extends AbstractWidget {
     public final int width;
     public final int height;
     public boolean hasBackground;
+    public Component buttonLabel;
     public OnPress onPress;
     private final BooleanSupplier[] disabledWhen;
     private long lastButtonFrameTimeNanos = -1;
@@ -32,6 +33,7 @@ public class AnimatedButton extends AbstractWidget {
     private static final float BUTTON_HOVER_ANIM_SPEED = 14f;
 
     private AnimatedButton(
+            Component buttonLabel,
             Identifier texture,
             int x,
             int y,
@@ -44,6 +46,7 @@ public class AnimatedButton extends AbstractWidget {
         super(x, y, width, height, Component.empty());
         this.x = x;
         this.y = y;
+        this.buttonLabel = buttonLabel;
         this.width = width;
         this.height = height;
         this.texture = texture;
@@ -57,10 +60,16 @@ public class AnimatedButton extends AbstractWidget {
     }
 
 
+    @Override
+    public void onPress(InputWithModifiers input) {
+        if (isDisabled()) {
+            return;
+        }
+        this.onPress.onPress(this);
+    }
 
     @Override
-    public void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-        this.handleCursor(graphics);
+    public void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
         boolean hovering = isHovered();
         long now = System.nanoTime();
         float deltaSeconds = lastButtonFrameTimeNanos < 0 ? 0f : (now - lastButtonFrameTimeNanos) / 1_000_000_000f;
@@ -84,19 +93,11 @@ public class AnimatedButton extends AbstractWidget {
         pose.scale(scale, scale);
         pose.translate(-centerX, -centerY);
 
-        /*
-            Match texture proportion, 16 x 16 textures must use a 16 width and 16 height
-        */
         graphics.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, 0, 0, width, height, width, height);
 
         pose.popMatrix();
     }
 
-
-
-    @Override
-    protected void updateWidgetNarration(NarrationElementOutput output) {
-    }
 
     @Override
     public boolean isMouseOver(double mouseX, double mouseY) {
@@ -110,13 +111,6 @@ public class AnimatedButton extends AbstractWidget {
         }
     }
 
-    @Override
-    public void onClick(@NonNull MouseButtonEvent event, boolean doubleClick) {
-        if (isDisabled()) {
-            return;
-        }
-        this.onPress.onPress(this);
-    }
 
     private boolean isDisabled() {
         for (BooleanSupplier disabled : disabledWhen) {
@@ -133,6 +127,11 @@ public class AnimatedButton extends AbstractWidget {
             return false;
         }
         return super.isHovered();
+    }
+
+    @Override
+    protected void updateWidgetNarration(NarrationElementOutput output) {
+        output.add(NarratedElementType.TITLE, this.buttonLabel);
     }
 
 
@@ -173,7 +172,7 @@ public class AnimatedButton extends AbstractWidget {
 
 
         public AnimatedButton build() {
-            AnimatedButton button = new AnimatedButton(texture, x, y, 16, 16, hasBackground, press, disabledWhen);
+            AnimatedButton button = new AnimatedButton(buttonLabel, texture, x, y, 16, 16, hasBackground, press, disabledWhen);
             button.setTooltip(Tooltip.create(buttonLabel));
             return button;
         }

@@ -1,6 +1,7 @@
-package com.itemblocker.api.screen.util;
+package com.itemblocker.api.screen.elements;
 
 import com.itemblocker.api.logging.IllegalTutorialStepException;
+import com.itemblocker.api.screen.util.Rect;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 import java.util.function.IntSupplier;
