@@ -55,7 +55,7 @@ dependencies {
 	implementation include("org.apache.commons:commons-text:1.9")
 
 	// Jankson for JSON5 support
-	implementation include('blue.endless:jankson:1.2.3')
+	implementation include("blue.endless:jankson:1.2.3")
 
 	// Mixin Squared
 	implementation include("com.github.bawnorton.mixinsquared:mixinsquared-fabric:0.3.7-beta.1")

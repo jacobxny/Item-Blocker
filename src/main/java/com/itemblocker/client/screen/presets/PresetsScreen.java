@@ -1,12 +1,12 @@
 package com.itemblocker.client.screen.presets;
 
 import com.itemblocker.api.PresetSharing;
+import com.itemblocker.api.screen.elements.Popup;
 import com.itemblocker.api.screen.util.Colors;
 import com.itemblocker.api.screen.GlobalScreen;
 import com.itemblocker.client.config.PresetsConfig;
 import com.itemblocker.api.logging.Loggers;
 import com.itemblocker.client.screen.presets.edit.EditPresetScreen;
-import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.cursor.CursorTypes;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -36,28 +36,39 @@ public class PresetsScreen extends GlobalScreen {
     private static final int ROW_BTN_GAP = 5;
     private static final int ROW_BTN_PAD = 4;
 
-    private static final int POPUP_MIN_W = 320;
-    private static final int POPUP_PADDING = 16;
-    private static final int POPUP_BTN_PAD = 14;
-    private static final int POPUP_MIN_BTN_W = 70;
-    private static final int POPUP_BTN_GAP = 20;
     private static final int NAME_CAP_W = 150;
-    private static final int EXPORT_POPUP_H = 120;
-    private static final int DELETE_POPUP_H = 98;
+    private static final int CODE_BOX_H = 22;
 
     private List<PresetEntry> presetsList;
     private int scrollOffset = 0;
     private boolean isShiftDown = false;
 
-    private boolean showingExportPopup = false;
+    private Popup exportPopup;
     private String exportCode = "";
     private String exportPresetName = "";
 
-    private boolean showingDeletePopup = false;
+    private Popup deletePopup;
     private String fullPresetName = "";
 
     public PresetsScreen(Screen parent) {
         super(Component.translatable("itemblocker.text.manage_presets"), parent);
+
+    }
+
+    private void copyExportCode() {
+        this.addToast(Component.translatable("itemblocker.text.copied"), Component.translatable("itemblocker.text.copied_code"));
+        this.minecraft.keyboardHandler.setClipboard(exportCode);
+        Loggers.PRESETS_LOGGER.info("Copied preset code to clipboard");
+    }
+
+    private void confirmDelete() {
+        PresetsConfig.deletePreset(fullPresetName);
+        Loggers.PRESETS_LOGGER.info("Deleted preset: {}", fullPresetName);
+        this.refreshList();
+    }
+
+    private boolean isPopupShowing() {
+        return exportPopup.isShowing() || deletePopup.isShowing();
     }
 
     private static boolean inside(double mx, double my, int x, int y, int w, int h) {
@@ -65,41 +76,12 @@ public class PresetsScreen extends GlobalScreen {
     }
 
     private String fitText(String text, int maxWidth) {
-        if (this.font.width(text) <= maxWidth) {
-            return text;
-        }
-        String ellipsis = "...";
-        int ellipsisW = this.font.width(ellipsis);
-        if (maxWidth <= ellipsisW) {
-            return "";
-        }
-        String result = text;
-        while (!result.isEmpty() && this.font.width(result) + ellipsisW > maxWidth) {
-            result = result.substring(0, result.length() - 1);
-        }
-        if (!result.isEmpty() && Character.isHighSurrogate(result.charAt(result.length() - 1))) {
-            result = result.substring(0, result.length() - 1);
-        }
-        return result + ellipsis;
-    }
-
-    private String fitText(Component text, int maxWidth) {
-        return fitText(text.getString(), maxWidth);
+        return Popup.fitText(this.font, text, maxWidth);
     }
 
     private void drawButton(GuiGraphicsExtractor graphics, int x, int y, int w, Component label, int fillColor) {
         graphics.fill(x, y, x + w, y + BTN_H, fillColor);
         graphics.centeredText(this.font, label, x + w / 2, y + 6, Colors.WHITE);
-    }
-
-    private record ButtonPair(int firstX, int firstW, int secondX, int secondW, int totalW) {}
-
-    private ButtonPair layoutButtonPair(Component first, Component second) {
-        int w1 = Math.max(POPUP_MIN_BTN_W, this.font.width(first) + POPUP_BTN_PAD);
-        int w2 = Math.max(POPUP_MIN_BTN_W, this.font.width(second) + POPUP_BTN_PAD);
-        int total = w1 + POPUP_BTN_GAP + w2;
-        int startX = this.width / 2 - total / 2;
-        return new ButtonPair(startX, w1, startX + w1 + POPUP_BTN_GAP, w2, total);
     }
 
 
@@ -145,66 +127,6 @@ public class PresetsScreen extends GlobalScreen {
     }
 
 
-    private record ExportPopupLayout(int x, int y, int w, int h,
-                                     ButtonPair buttons, int buttonY,
-                                     String title, String copyKey, String share, String info,
-                                     Component copyText, Component closeText) {}
-
-    private ExportPopupLayout computeExportPopupLayout() {
-        int maxContentW = Math.max(0, this.width - SCREEN_MARGIN * 2 - POPUP_PADDING * 2);
-
-        String shownName = fitText(exportPresetName, NAME_CAP_W);
-        String title = fitText(Component.translatable("itemblocker.text.export_preset", shownName), maxContentW);
-        String copyKey = fitText(Component.translatable("itemblocker.text.press_copy_key"), maxContentW);
-        String share = fitText(Component.translatable("itemblocker.text.share_code"), maxContentW);
-        String info = fitText(Component.translatable("itemblocker.text.other_player_info"), maxContentW);
-        Component copyText = Component.translatable("itemblocker.text.copy");
-        Component closeText = Component.translatable("itemblocker.text.close");
-
-        ButtonPair buttons = layoutButtonPair(copyText, closeText);
-
-        int contentW = Math.max(
-                Math.max(this.font.width(title), this.font.width(copyKey)),
-                Math.max(this.font.width(share), this.font.width(info)));
-        contentW = Math.max(contentW, buttons.totalW());
-
-        int w = Math.clamp(contentW + POPUP_PADDING * 2, POPUP_MIN_W, this.width - SCREEN_MARGIN * 2);
-        int h = EXPORT_POPUP_H;
-        int x = this.width / 2 - w / 2;
-        int y = this.height / 2 - h / 2;
-
-        return new ExportPopupLayout(x, y, w, h, buttons, y + 62, title, copyKey, share, info, copyText, closeText);
-    }
-
-
-    private record DeletePopupLayout(int x, int y, int w, int h,
-                                     ButtonPair buttons, int buttonY,
-                                     String title, String warning, String hint,
-                                     Component confirmText, Component closeText) {}
-
-    private DeletePopupLayout computeDeletePopupLayout() {
-        int maxContentW = Math.max(0, this.width - SCREEN_MARGIN * 2 - POPUP_PADDING * 2);
-
-        String title = fitText(Component.translatable("itemblocker.text.confirm_delete", fullPresetName), maxContentW);
-        String warning = fitText(Component.translatable("itemblocker.text.permanently_remove"), maxContentW);
-        String hint = fitText(Component.translatable("itemblocker.text.shift_click"), maxContentW);
-        Component confirmText = Component.translatable("itemblocker.text.confirm");
-        Component closeText = Component.translatable("itemblocker.text.close");
-
-        ButtonPair buttons = layoutButtonPair(confirmText, closeText);
-
-        int contentW = Math.max(
-                Math.max(this.font.width(title), this.font.width(warning)),
-                Math.max(this.font.width(hint), buttons.totalW()));
-
-        int w = Math.clamp(contentW + POPUP_PADDING * 2, POPUP_MIN_W, this.width - SCREEN_MARGIN * 2);
-        int x = this.width / 2 - w / 2;
-        int y = this.height / 2 - (DELETE_POPUP_H + 20) / 2;
-
-        return new DeletePopupLayout(x, y, w, DELETE_POPUP_H, buttons, y + 60, title, warning, hint, confirmText, closeText);
-    }
-
-
     @Override
     protected void init() {
 
@@ -243,6 +165,33 @@ public class PresetsScreen extends GlobalScreen {
                 .build();
         this.addRenderableWidget(backButton);
 
+        this.exportPopup = Popup.builder()
+                .title(() -> Component.translatable("itemblocker.text.export_preset", this.fitText(exportPresetName, NAME_CAP_W)))
+                .line(Component.translatable("itemblocker.text.press_copy_key"), Popup.TEXT_GRAY)
+                .body(CODE_BOX_H, (graphics, font, x, y, w) -> {
+                    graphics.fill(x, y, x + w, y + CODE_BOX_H, 0xFF111111);
+                    graphics.text(font, Popup.fitText(font, exportCode, w - 8), x + 4, y + 7, 0xFF55FF55, false);
+                })
+                .button(Component.translatable("itemblocker.text.copy"), Colors.ORANGE, this::copyExportCode)
+                .button(Component.translatable("itemblocker.text.close"), Colors.RED, () -> {})
+                .footer(Component.translatable("itemblocker.text.share_code"), Popup.TEXT_DARK_GRAY)
+                .footer(Component.translatable("itemblocker.text.other_player_info"), Popup.TEXT_DARK_GRAY)
+                .onKey(KeyEvent::isCopy, this::copyExportCode, false)
+                .build();
+
+        this.addRenderableWidget(exportPopup);
+
+        this.deletePopup = Popup.builder()
+                .title(() -> Component.translatable("itemblocker.text.confirm_delete", fullPresetName))
+                .line(Component.translatable("itemblocker.text.permanently_remove"), Popup.TEXT_GRAY)
+                .line(Component.translatable("itemblocker.text.shift_click"), Popup.TEXT_DARK_GRAY)
+                .button(Component.translatable("itemblocker.text.confirm"), Colors.GREEN, this::confirmDelete)
+                .button(Component.translatable("itemblocker.text.close"), Colors.RED, () -> {})
+                .onKey(KeyEvent::isConfirmation, this::confirmDelete)
+                .build();
+
+        this.addRenderableWidget(deletePopup);
+
         this.refreshList();
     }
 
@@ -279,20 +228,14 @@ public class PresetsScreen extends GlobalScreen {
         } else {
             this.renderButtons(graphics, l, listY, listHeight, mouseX, mouseY);
         }
-
-        if (showingExportPopup) {
-            this.renderExportPopup(graphics, mouseX, mouseY);
-        }
-
-        if (showingDeletePopup) {
-            this.renderDeletePopup(graphics, mouseX, mouseY);
-        }
+        this.exportPopup.extractRenderState(graphics, mouseX, mouseY, delta);
+        this.deletePopup.extractRenderState(graphics, mouseX, mouseY, delta);
     }
 
     private void renderButtons(GuiGraphicsExtractor graphics, ListLayout l, int listY, int listHeight, int mouseX, int mouseY) {
         int yOffset = listY + 5;
         int itemsPerPage = (listHeight - 10) / ROW_H;
-        boolean blocked = showingDeletePopup || showingExportPopup;
+        boolean blocked = isPopupShowing();
 
         for (int i = scrollOffset; i < presetsList.size() && i < scrollOffset + itemsPerPage; i++) {
             PresetEntry entry = presetsList.get(i);
@@ -300,7 +243,7 @@ public class PresetsScreen extends GlobalScreen {
             graphics.text(this.font, fitText(entry.name, l.nameMaxW()), l.nameX(), yOffset + 2, Colors.WHITE, false);
 
             int itemCount = PresetsConfig.getPreset(entry.name).size();
-            String countText = fitText(Component.translatable("itemblocker.text.item_count", itemCount), l.nameMaxW());
+            String countText = fitText(Component.translatable("itemblocker.text.item_count", itemCount).getString(), l.nameMaxW());
             graphics.text(this.font, countText, l.nameX(), yOffset + 14, 0xFFAAAAAA, false);
 
             boolean applyHovered = !blocked && inside(mouseX, mouseY, l.applyX(), yOffset, l.applyW(), BTN_H);
@@ -326,183 +269,82 @@ public class PresetsScreen extends GlobalScreen {
         }
     }
 
-    private void renderExportPopup(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-        ExportPopupLayout l = computeExportPopupLayout();
-        ButtonPair b = l.buttons();
-
-        graphics.fill(0, 0, this.width, this.height, 0x88000000);
-
-        graphics.fill(l.x(), l.y(), l.x() + l.w(), l.y() + l.h(), 0xFF222222);
-        graphics.outline(l.x(), l.y(), l.w(), l.h(), 0xFFFFFFFF);
-
-        graphics.centeredText(this.font, l.title(), this.width / 2, l.y() + 8, 0xFFFFAA00);
-        graphics.centeredText(this.font, l.copyKey(), this.width / 2, l.y() + 22, 0xFFAAAAAA);
-
-        graphics.fill(l.x() + 8, l.y() + 33, l.x() + l.w() - 8, l.y() + 55, 0xFF111111);
-
-        String displayCode = fitText(exportCode, l.w() - 24);
-        graphics.text(this.font, displayCode, l.x() + 12, l.y() + 40, 0xFF55FF55, false);
-
-        boolean copyHovered = inside(mouseX, mouseY, b.firstX(), l.buttonY(), b.firstW(), BTN_H);
-        drawButton(graphics, b.firstX(), l.buttonY(), b.firstW(), l.copyText(),
-                copyHovered ? Colors.ORANGE.color(false) : Colors.ORANGE.color(true));
-
-        boolean closeHovered = inside(mouseX, mouseY, b.secondX(), l.buttonY(), b.secondW(), BTN_H);
-        drawButton(graphics, b.secondX(), l.buttonY(), b.secondW(), l.closeText(),
-                closeHovered ? Colors.RED.color(false) : Colors.RED.color(true));
-
-        graphics.centeredText(this.font, l.share(), this.width / 2, l.y() + 90, 0xFF888888);
-        graphics.centeredText(this.font, l.info(), this.width / 2, l.y() + 102, 0xFF888888);
-
-        if (closeHovered || copyHovered) {
-            graphics.requestCursor(CursorTypes.POINTING_HAND);
-        }
-    }
-
-    private void renderDeletePopup(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-        DeletePopupLayout l = computeDeletePopupLayout();
-        ButtonPair b = l.buttons();
-
-        graphics.fill(0, 0, this.width, this.height, 0x88000000);
-
-        graphics.fill(l.x(), l.y(), l.x() + l.w(), l.y() + l.h(), 0xFF222222);
-        graphics.outline(l.x(), l.y(), l.w(), l.h(), 0xFFFFFFFF);
-
-        graphics.centeredText(this.font, l.title(), this.width / 2, l.y() + 8, 0xFFFFAA00);
-        graphics.centeredText(this.font, l.warning(), this.width / 2, l.y() + 22, 0xFFAAAAAA);
-        graphics.centeredText(this.font, l.hint(), this.width / 2, l.y() + 39, 0xFF888888);
-
-        boolean confirmHovered = inside(mouseX, mouseY, b.firstX(), l.buttonY(), b.firstW(), BTN_H);
-        drawButton(graphics, b.firstX(), l.buttonY(), b.firstW(), l.confirmText(),
-                confirmHovered ? Colors.GREEN.color(false) : Colors.GREEN.color(true));
-
-        boolean closeHovered = inside(mouseX, mouseY, b.secondX(), l.buttonY(), b.secondW(), BTN_H);
-        drawButton(graphics, b.secondX(), l.buttonY(), b.secondW(), l.closeText(),
-                closeHovered ? Colors.RED.color(false) : Colors.RED.color(true));
-
-        if (closeHovered || confirmHovered) {
-            graphics.requestCursor(CursorTypes.POINTING_HAND);
-        }
-    }
-
     @Override
     public boolean mouseClicked(@NonNull MouseButtonEvent click, boolean doubleClick) {
+        if (deletePopup.mouseClicked(click, doubleClick) || exportPopup.mouseClicked(click, doubleClick)) {
+            return true;
+        }
         double mx = click.x();
         double my = click.y();
 
-        if (showingExportPopup) {
-            if (click.input() != InputConstants.MOUSE_BUTTON_LEFT) {
-                return false;
-            }
-            ExportPopupLayout l = computeExportPopupLayout();
-            ButtonPair b = l.buttons();
+        int listHeight = this.height - 100;
+        int yOffset = LIST_TOP + 5;
+        int itemsPerPage = (listHeight - 10) / ROW_H;
+        ListLayout l = computeListLayout();
 
-            if (inside(mx, my, b.firstX(), l.buttonY(), b.firstW(), BTN_H)) {
+        for (int i = scrollOffset; i < presetsList.size() && i < scrollOffset + itemsPerPage; i++) {
+            PresetEntry entry = presetsList.get(i);
+
+            if (inside(mx, my, l.applyX(), yOffset, l.applyW(), BTN_H)) {
+                String toastTest;
+                if (isShiftDown) {
+                    PresetsConfig.applyPreset(entry.name, false);
+                    toastTest = "itemblocker.text.apply_no_clear";
+                }
+                else {
+                    PresetsConfig.applyPreset(entry.name, true);
+                    toastTest = "itemblocker.text.apply_clear";
+                }
+                this.addToast(Component.translatable(toastTest), Component.translatable("itemblocker.text.applied", entry.name));
                 this.playClickSound();
-                this.addToast(Component.translatable("itemblocker.text.copied"), Component.translatable("itemblocker.text.copied_code"));
-                showingExportPopup = false;
-                this.minecraft.keyboardHandler.setClipboard(exportCode);
-                Loggers.PRESETS_LOGGER.info("Copied preset code to clipboard");
+                Loggers.PRESETS_LOGGER.info("Applied preset: {}", entry.name);
             }
 
-            if (inside(mx, my, b.secondX(), l.buttonY(), b.secondW(), BTN_H)) {
+            if (inside(mx, my, l.exportX(), yOffset, l.exportW(), BTN_H)) {
+                exportPresetName = entry.name;
+                exportCode = PresetSharing.exportPreset(entry.name).exportCode();
+                exportPopup.show();
                 this.playClickSound();
-                showingExportPopup = false;
+                Loggers.PRESETS_LOGGER.info("Exporting preset: {}", entry.name);
             }
 
-            if (!inside(mx, my, l.x(), l.y(), l.w(), l.h())) {
-                showingExportPopup = false;
-            }
-        }
-
-        else if (showingDeletePopup) {
-            if (click.input() != InputConstants.MOUSE_BUTTON_LEFT) {
-                return false;
-            }
-            DeletePopupLayout l = computeDeletePopupLayout();
-            ButtonPair b = l.buttons();
-
-            if (inside(mx, my, b.firstX(), l.buttonY(), b.firstW(), BTN_H)) {
+            if (inside(mx, my, l.editX(), yOffset, l.editW(), BTN_H)) {
                 this.playClickSound();
-                PresetsConfig.deletePreset(fullPresetName);
-                Loggers.PRESETS_LOGGER.info("Deleted preset: {}", fullPresetName);
-                showingDeletePopup = false;
+                this.minecraft.gui.setScreen(new EditPresetScreen(this, entry.name));
+            }
+
+            if (inside(mx, my, l.deleteX(), yOffset, l.deleteW(), BTN_H)) {
+                if (isShiftDown) {
+                    Loggers.PRESETS_LOGGER.info("Deleted preset: {}", entry.name);
+                    PresetsConfig.deletePreset(entry.name);
+                }
+                else {
+                    fullPresetName = entry.name;
+                    deletePopup.show();
+                }
                 this.refreshList();
-            }
-
-            if (inside(mx, my, b.secondX(), l.buttonY(), b.secondW(), BTN_H)) {
                 this.playClickSound();
-                showingDeletePopup = false;
             }
 
-            if (!inside(mx, my, l.x(), l.y(), l.w(), l.h())) {
-                showingDeletePopup = false;
-            }
-        }
-
-        else {
-            int listHeight = this.height - 100;
-            int yOffset = LIST_TOP + 5;
-            int itemsPerPage = (listHeight - 10) / ROW_H;
-            ListLayout l = computeListLayout();
-
-            for (int i = scrollOffset; i < presetsList.size() && i < scrollOffset + itemsPerPage; i++) {
-                PresetEntry entry = presetsList.get(i);
-
-                if (inside(mx, my, l.applyX(), yOffset, l.applyW(), BTN_H)) {
-                    String toastTest;
-                    if (isShiftDown) {
-                        PresetsConfig.applyPreset(entry.name, false);
-                        toastTest = "itemblocker.text.apply_no_clear";
-                    }
-                    else {
-                        PresetsConfig.applyPreset(entry.name, true);
-                        toastTest = "itemblocker.text.apply_clear";
-                    }
-                    this.addToast(Component.translatable(toastTest), Component.translatable("itemblocker.text.applied", entry.name));
-                    this.playClickSound();
-                    Loggers.PRESETS_LOGGER.info("Applied preset: {}", entry.name);
-                }
-
-                if (inside(mx, my, l.exportX(), yOffset, l.exportW(), BTN_H)) {
-                    exportPresetName = entry.name;
-                    exportCode = PresetSharing.exportPreset(entry.name).exportCode();
-                    showingExportPopup = true;
-                    this.playClickSound();
-                    Loggers.PRESETS_LOGGER.info("Exporting preset: {}", entry.name);
-                }
-
-                if (inside(mx, my, l.editX(), yOffset, l.editW(), BTN_H)) {
-                    this.playClickSound();
-                    this.minecraft.gui.setScreen(new EditPresetScreen(this, entry.name));
-                }
-
-                if (inside(mx, my, l.deleteX(), yOffset, l.deleteW(), BTN_H)) {
-
-                    if (isShiftDown) {
-                        Loggers.PRESETS_LOGGER.info("Deleted preset: {}", entry.name);
-                        PresetsConfig.deletePreset(entry.name);
-                    }
-                    if (!isShiftDown) {
-                        showingDeletePopup = true;
-                        fullPresetName = entry.name;
-                    }
-                    this.refreshList();
-                    this.playClickSound();
-                }
-
-                yOffset += ROW_H;
-            }
+            yOffset += ROW_H;
         }
 
         return super.mouseClicked(click, doubleClick);
     }
 
     @Override
+    public boolean keyPressed(KeyEvent event) {
+        if (exportPopup.keyPressed(event) || deletePopup.keyPressed(event)) {
+            return true;
+        }
+        return super.keyPressed(event);
+    }
+
+    @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
         int listHeight = this.height - 100;
 
-        if (!showingExportPopup && !showingDeletePopup && mouseY >= LIST_TOP && mouseY <= LIST_TOP + listHeight) {
+        if (!isPopupShowing() && mouseY >= LIST_TOP && mouseY <= LIST_TOP + listHeight) {
             int itemsPerPage = (listHeight - 10) / ROW_H;
             int maxScroll = Math.max(0, presetsList.size() - itemsPerPage);
             scrollOffset = Math.max(0, Math.min(maxScroll, scrollOffset - (int) verticalAmount));
@@ -511,23 +353,6 @@ public class PresetsScreen extends GlobalScreen {
         return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
     }
 
-    @Override
-    public boolean keyPressed(@NonNull KeyEvent keyInput) {
-        if (showingExportPopup && keyInput.isEscape()) {
-            showingExportPopup = false;
-        }
-
-        if (showingDeletePopup && keyInput.isConfirmation()) {
-            PresetsConfig.deletePreset(fullPresetName);
-            showingDeletePopup = false;
-            this.refreshList();
-        }
-        if (showingExportPopup && keyInput.isCopy()) {
-            this.addToast(Component.translatable("itemblocker.text.copied"), Component.translatable("itemblocker.text.copied_code"));
-            minecraft.keyboardHandler.setClipboard(exportCode);
-        }
-        return super.keyPressed(keyInput);
-    }
 
     private record PresetEntry(String name) {
     }

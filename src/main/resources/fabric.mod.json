@@ -8,10 +8,12 @@
 		"jacobxny"
 	],
 	"contributors": [
-		"Lordjayda"
+		"Lordjayda",
+		"Podhlebkin",
+		"realscarletshadow"
 	],
 	"contact": {
-		"issues": "https://github.com/jacobxny/Issues/issues",
+		"issues": "https://github.com/jacobxny/item-blocker/issues",
 		"homepage": "https://modrinth.com/mod/item-blocker"
 	},
 	"license": "CC-BY-4.0",

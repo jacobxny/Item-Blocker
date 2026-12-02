@@ -1,17 +1,17 @@
 package com.itemblocker.client.screen;
 
 import com.itemblocker.api.screen.AbstractItemWidget;
+import com.itemblocker.api.screen.elements.AnimatedButton;
 import com.itemblocker.api.screen.util.Fade;
 import com.itemblocker.api.RegistryUtils;
 import com.itemblocker.api.item.ItemUtil;
 import com.itemblocker.api.screen.util.Rect;
-import com.itemblocker.api.screen.util.TutorialStep;
+import com.itemblocker.api.screen.elements.TutorialStep;
 import com.itemblocker.client.ItemBlockerClient;
 import com.itemblocker.client.config.BlockedItemsConfig;
 import com.itemblocker.client.screen.presets.PresetsScreen;
 import com.itemblocker.api.records.ItemEntry;
 import com.itemblocker.api.logging.Loggers;
-import com.mojang.blaze3d.platform.cursor.CursorTypes;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
@@ -27,12 +27,16 @@ import org.jspecify.annotations.NonNull;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.IntSupplier;
 
 
 public class BlockedItemsScreen extends AbstractItemWidget {
     private long invalidIDStartTime = -1;
     private Button tutorialButton;
+    private AnimatedButton clearButton;
+    private AnimatedButton settingsButton;
+    private AnimatedButton presetsButton;
     private boolean inTutorial = false;
     private long successTime = -1;
     private long alreadyTime = -1;
@@ -42,15 +46,12 @@ public class BlockedItemsScreen extends AbstractItemWidget {
     private int presetsX;
     private final int rowY = 90;
 
-    private static final float BUTTON_HOVER_ANIM_SPEED = 14f;
+    private final Identifier CLEAR_TEXTURE = Identifier.fromNamespaceAndPath(ItemBlockerClient.MOD_ID, "textures/gui/bin.png");
+    private final Identifier SETTINGS_TEXTURE = Identifier.fromNamespaceAndPath(ItemBlockerClient.MOD_ID, "textures/gui/settings.png");
+    private final Identifier PRESETS_TEXTURE = Identifier.fromNamespaceAndPath(ItemBlockerClient.MOD_ID, "textures/gui/presets.png");
+
     private static final float FADE_IN = 0.25f;
     private static final float FADE_OUT = 0.25f;
-
-    private float clearHoverProgress = 0f;
-    private float optionsHoverProgress = 0f;
-    private float presetsHoverProgress = 0f;
-    private long lastButtonFrameTimeNanos = -1;
-
 
     private static final int TUTORIAL_BOX_PADDING = 3;
     private static final int TUTORIAL_SCREEN_MARGIN = 4;
@@ -111,10 +112,39 @@ public class BlockedItemsScreen extends AbstractItemWidget {
         BlockedItemsConfig.load();
 
 
-        this.tutorialButton = Button.builder(Component.literal("?"), button -> {
-            this.startTutorial();
-        }).bounds(this.doneButton.getX() - 50, this.height - 30, 30, 20).build();
+        this.tutorialButton = Button.builder(Component.literal("?"), button -> this.startTutorial()).bounds(this.doneButton.getX() - 50, this.height - 30, 30, 20).build();
         this.addRenderableWidget(tutorialButton);
+
+        clearButton = AnimatedButton.builder(Component.translatable("itemblocker.text.clear_all"), button -> {
+                    for (String itemId : BlockedItemsConfig.getBlockedItems()) {
+                        BlockedItemsConfig.removeBlockedItem(itemId);
+                    }
+                    this.refreshList();
+                    this.resetScrollOffset();
+                    Loggers.CLIENT_LOGGER.info("Cleared all blocked items");
+                })
+                .bounds(clearX, rowY)
+                .hasBackground(false)
+                .disableClicksWhen(() -> isDragging, () -> springingBack)
+                .texture(CLEAR_TEXTURE)
+                .build();
+        this.addRenderableWidget(clearButton);
+
+        settingsButton = AnimatedButton.builder(Component.translatable("itemblocker.text.options"), button -> minecraft.gui.setScreen(new SettingsScreen(this)))
+                .bounds(optionsX, rowY)
+                .hasBackground(false)
+                .disableClicksWhen(() -> isDragging,  () -> springingBack)
+                .texture(SETTINGS_TEXTURE)
+                .build();
+        this.addRenderableWidget(settingsButton);
+
+        presetsButton = AnimatedButton.builder(Component.translatable("itemblocker.text.presets"), button -> minecraft.gui.setScreen(new PresetsScreen(this)))
+                .bounds(presetsX,  rowY)
+                .hasBackground(false)
+                .disableClicksWhen(() -> isDragging,  () -> springingBack)
+                .texture(PRESETS_TEXTURE)
+                .build();
+        this.addRenderableWidget(presetsButton);
 
         this.buildTutorial();
 
@@ -170,38 +200,12 @@ public class BlockedItemsScreen extends AbstractItemWidget {
             graphics.text(this.font, toRender, (this.width / 2) - this.font.width(toRender) / 2, 27, color, false);
         }
 
-        this.renderButtons(graphics, mouseX, mouseY);
         this.renderTutorial(graphics, mouseX, mouseY, delta);
         if (inTutorial && (Util.getMillis() - tutorialStartTime) / 1000f >= tutorialTotalSeconds) {
             this.finishTutorial();
         }
     }
 
-    private void renderButtons(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-        long now = System.nanoTime();
-        float deltaSeconds = lastButtonFrameTimeNanos < 0 ? 0f : (now - lastButtonFrameTimeNanos) / 1_000_000_000f;
-        lastButtonFrameTimeNanos = now;
-
-        Identifier clearButton = Identifier.fromNamespaceAndPath(ItemBlockerClient.MOD_ID, "textures/gui/bin.png");
-        Identifier settingsButton = Identifier.fromNamespaceAndPath(ItemBlockerClient.MOD_ID, "textures/gui/settings.png");
-        Identifier presetsButton = Identifier.fromNamespaceAndPath(ItemBlockerClient.MOD_ID, "textures/gui/presets.png");
-
-        boolean clearHovered = mouseX >= clearX && mouseX <= clearX + 16 && mouseY >= rowY && mouseY <= rowY + 16;
-        boolean optionsHovered = mouseX >= optionsX && mouseX <= optionsX + 16 && mouseY >= rowY && mouseY <= rowY + 16;
-        boolean presetsHovered = mouseX >= presetsX && mouseX <= presetsX + 16 && mouseY >= rowY && mouseY <= rowY + 16;
-
-        if (clearHovered || optionsHovered || presetsHovered) {
-            graphics.requestCursor(CursorTypes.POINTING_HAND);
-        }
-
-        clearHoverProgress = this.approach(clearHoverProgress, clearHovered ? 1f : 0f, BUTTON_HOVER_ANIM_SPEED, deltaSeconds);
-        optionsHoverProgress = this.approach(optionsHoverProgress, optionsHovered ? 1f : 0f, BUTTON_HOVER_ANIM_SPEED, deltaSeconds);
-        presetsHoverProgress = this.approach(presetsHoverProgress, presetsHovered ? 1f : 0f, BUTTON_HOVER_ANIM_SPEED, deltaSeconds);
-
-        widgetGraphics.animatedButton(graphics, clearButton, clearX, rowY, clearHoverProgress, clearHovered, false, Component.translatable("itemblocker.text.clear_all"));
-        widgetGraphics.animatedButton(graphics, settingsButton, optionsX, rowY, optionsHoverProgress, optionsHovered, false, Component.translatable("itemblocker.text.options"));
-        widgetGraphics.animatedButton(graphics, presetsButton, presetsX, rowY, presetsHoverProgress, presetsHovered, false, Component.translatable("itemblocker.text.presets"));
-    }
 
 
     /**
@@ -242,19 +246,19 @@ public class BlockedItemsScreen extends AbstractItemWidget {
                 TutorialStep.step("itemblocker.tutorial.clear_all")
                         .box(() -> width / 2 - 180, () -> height / 2 + 40, 180)
                         .pointAt(() -> clearX + 9, () -> rowY + 17)
-                        .reveal(animatedButtonReveal("bin.png", () -> clearX, 0.5f))
+                        .reveal((g, mx, my, d) -> clearButton.extractRenderState(g, mx, my, d))
                         .build(),
 
                 TutorialStep.step("itemblocker.tutorial.options")
                         .box(() -> width / 2 - 50, () -> height / 2 + 40, 180)
                         .pointAt(() -> optionsX + 9, () -> rowY + 17)
-                        .reveal(animatedButtonReveal("settings.png", () -> optionsX, 0.5f))
+                        .reveal((g, mx, my, d) -> settingsButton.extractRenderState(g, mx, my, d))
                         .build(),
 
                 TutorialStep.step("itemblocker.tutorial.presets")
                         .box(() -> width / 2 + 30, () -> height / 2 + 20, 200)
                         .pointAt(() -> presetsX + 9, () -> rowY + 17)
-                        .reveal(animatedButtonReveal("presets.png", () -> presetsX, 0.3f))
+                        .reveal((g, mx, my, d) -> presetsButton.extractRenderState(g, mx, my, d))
                         .seconds(6f)
                         .build(),
 
@@ -282,11 +286,6 @@ public class BlockedItemsScreen extends AbstractItemWidget {
         tutorialTotalSeconds = t;
     }
 
-
-    private TutorialStep.Reveal animatedButtonReveal(String texture, IntSupplier x, float hoverProgress) {
-        Identifier id = Identifier.fromNamespaceAndPath(ItemBlockerClient.MOD_ID, "textures/gui/" + texture);
-        return (g, _, _, _) -> widgetGraphics.animatedButton(g, id, x.getAsInt(), rowY, hoverProgress, false, true, Component.empty());
-    }
 
     private void renderTutorial(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         if (!inTutorial || tutorialSteps.isEmpty()) {
@@ -330,7 +329,10 @@ public class BlockedItemsScreen extends AbstractItemWidget {
         int boxH = this.font.wordWrapHeight(text, wrapW) + TUTORIAL_BOX_PADDING * 2 + 4;
         int boxX = Math.clamp(step.boxX().getAsInt(), TUTORIAL_SCREEN_MARGIN, width - boxW - TUTORIAL_SCREEN_MARGIN);
         int boxY = Math.clamp(step.boxY().getAsInt(), TUTORIAL_SCREEN_MARGIN, height - boxH - TUTORIAL_SCREEN_MARGIN);
-        
+
+        graphics.fill(boxX, boxY, boxX + boxW, boxY + boxH, black);
+        graphics.outline(boxX, boxY, boxW, boxH, white);
+
         if (step.targetX() != null && step.targetY() != null) {
             int tx = step.targetX().getAsInt();
             int ty = step.targetY().getAsInt();
@@ -340,9 +342,6 @@ public class BlockedItemsScreen extends AbstractItemWidget {
                 widgetGraphics.arrow(graphics, ax, ay, tx, ty, 1, 5, white);
             }
         }
-
-        graphics.fill(boxX, boxY, boxX + boxW, boxY + boxH, black);
-        graphics.outline(boxX, boxY, boxW, boxH, white);
         graphics.textWithWordWrap(this.font, text, boxX + TUTORIAL_BOX_PADDING, boxY + TUTORIAL_BOX_PADDING, wrapW, white);
     }
 
@@ -376,28 +375,6 @@ public class BlockedItemsScreen extends AbstractItemWidget {
         int yOffset = listY + 5;
         int scrollOffset = this.getScrollOffset();
 
-        if (click.x() >= clearX && click.x() <= clearX + 16 &&
-                click.y()  >= rowY && click.y() <= rowY + 16) {
-            this.playClickSound();
-            for (String itemId : BlockedItemsConfig.getBlockedItems()) {
-                BlockedItemsConfig.removeBlockedItem(itemId);
-            }
-            this.refreshList();
-            this.resetScrollOffset();
-            Loggers.CLIENT_LOGGER.info("Cleared all blocked items");
-        }
-
-        if (click.x() >= optionsX && click.x() <= optionsX + 16 &&
-                click.y() >= rowY && click.y() <= rowY + 16) {
-            this.playClickSound();
-            minecraft.gui.setScreen(new SettingsScreen(this));
-        }
-
-        if (click.x() >= presetsX && click.x() <= presetsX + 16 &&
-                click.y() >= rowY && click.y() <= rowY + 16) {
-            this.playClickSound();
-            minecraft.gui.setScreen(new PresetsScreen(this));
-        }
 
         List<ItemEntry> list = this.getActiveList();
         for (int i = scrollOffset; i < list.size() && i < scrollOffset + itemsPerPage; i++) {
@@ -450,7 +427,7 @@ public class BlockedItemsScreen extends AbstractItemWidget {
         itemId = this.inputField.getValue().trim();
         boolean containsMinecraftNamespace = false;
         if (!itemId.isEmpty()) {
-            itemId = itemId.toLowerCase().replace(" ", "_");
+            itemId = itemId.toLowerCase(Locale.ROOT).replace(" ", "_");
             String originalItemID = itemId;
 
 
