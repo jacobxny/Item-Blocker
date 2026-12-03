@@ -3,6 +3,7 @@ package com.itemblocker.api.raycasting;
 import com.itemblocker.api.item.ItemUtil;
 import com.itemblocker.api.logging.Loggers;
 import com.itemblocker.client.config.BlockedItemsConfig;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -67,7 +68,7 @@ public abstract class RaycastUtils {
         if (isAlreadyBlocked) {
             client.player.sendOverlayMessage(Component.translatable("itemblocker.text.already_blocked", visualId));
         } else {
-            client.player.sendOverlayMessage(Component.translatable("itemblocker.text.added_item", visualId));
+            client.player.sendOverlayMessage(Component.translatable("itemblocker.text.added_item", Component.literal(visualId).withStyle(ChatFormatting.YELLOW)));
             BlockedItemsConfig.addBlockedItem(itemStack);
         }
     }

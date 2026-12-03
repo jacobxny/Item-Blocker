@@ -2,7 +2,7 @@
 package com.itemblocker.mixin.compat.pickupnotifier;
 
 
-import com.itemblocker.api.keymapping.KeyOptions;
+/*import com.itemblocker.api.keymapping.KeyOptions;
 import com.itemblocker.client.ItemBlockerClient;
 import com.itemblocker.client.config.BlockedItemsConfig;
 import fuzs.pickupnotifier.common.client.handler.AddEntriesHandler;
@@ -35,3 +35,4 @@ public class AddEntriesHandlerMixin {
         }
     }
 }
+*/

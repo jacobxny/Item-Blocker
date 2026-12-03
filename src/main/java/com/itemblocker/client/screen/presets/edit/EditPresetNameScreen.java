@@ -8,6 +8,7 @@ import com.itemblocker.client.config.PresetsConfig;
 import com.itemblocker.client.screen.BlockedItemsScreen;
 import com.itemblocker.client.screen.LeftAlignedScreen;
 import com.itemblocker.client.screen.presets.PresetsScreen;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
@@ -61,10 +62,10 @@ public class EditPresetNameScreen extends GlobalScreen {
     }
 
     @Override
-    public void extractRenderState(@NonNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-        super.extractRenderState(graphics, mouseX, mouseY, delta);
+    public void extractRenderState(@NonNull GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
 
-        graphics.centeredText(this.font, Component.translatable("itemblocker.text.current_name", presetName), this.width / 2, 30, 0xFFAAAAAA);
+        graphics.centeredText(this.font, Component.translatable("itemblocker.text.current_name", Component.literal(presetName).withStyle(ChatFormatting.YELLOW)), this.width / 2, 30, 0xFFAAAAAA);
         graphics.text(this.font, Component.translatable("itemblocker.text.enter_new_name"), this.width / 2 - 100, 45, 0xFFAAAAAA, false);
         if (existingMessageStartTime >= 0) {
             int color = fadeManager.fadeOut(Fade.RED_FADE, existingMessageStartTime);

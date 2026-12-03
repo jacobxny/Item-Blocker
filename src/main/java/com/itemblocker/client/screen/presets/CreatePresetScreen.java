@@ -64,8 +64,8 @@ public class CreatePresetScreen extends GlobalScreen {
     }
 
     @Override
-    public void extractRenderState(@NonNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-        super.extractRenderState(graphics, mouseX, mouseY, delta);
+    public void extractRenderState(@NonNull GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
 
         // Instructions
         graphics.text(this.font, Component.translatable("itemblocker.text.enter_name"), this.width / 2 - 100, 45, 0xFFAAAAAA, false);

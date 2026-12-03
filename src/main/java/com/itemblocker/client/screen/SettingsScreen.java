@@ -7,7 +7,7 @@ import com.itemblocker.api.enums.PickupMode;
 import com.itemblocker.api.screen.GlobalScreen;
 import com.itemblocker.client.ItemBlockerClient;
 import com.itemblocker.client.config.BlockedItemsConfig;
-import com.terraformersmc.modmenu.gui.ModsScreen;
+// import com.terraformersmc.modmenu.gui.ModsScreen;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.CycleButton;
@@ -96,14 +96,14 @@ public class SettingsScreen extends GlobalScreen {
     }
 
     @Override
-    public void extractRenderState(@NonNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-        super.extractRenderState(graphics, mouseX, mouseY, delta);
+    public void extractRenderState(@NonNull GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
 
         int y = 90;
         int xpos = this.width / 2 - 150;
         int ypos = 200;
         if (pageNumber != 1) {
-            backButton.extractRenderState(graphics, mouseX, mouseY, delta);
+            backButton.extractRenderState(graphics);
             this.addWidget(backButton);
             backButton.active = true;
         }
@@ -113,7 +113,7 @@ public class SettingsScreen extends GlobalScreen {
         }
 
         if (pageNumber != maxPages) {
-            forwardButton.extractRenderState(graphics, mouseX, mouseY, delta);
+            forwardButton.extractRenderState(graphics);
             this.addWidget(forwardButton);
             forwardButton.active = true;
         }
@@ -123,8 +123,8 @@ public class SettingsScreen extends GlobalScreen {
         }
 
         if (pageNumber == 1) {
-            setItemIdsButton.extractRenderState(graphics, mouseX, mouseY, delta);
-            pickupModeButton.extractRenderState(graphics, mouseX, mouseY, delta);
+            setItemIdsButton.extractRenderState(graphics);
+            pickupModeButton.extractRenderState(graphics);
             pickupModeButton.active = true;
             setItemIdsButton.active = true;
             this.removeWidget(alignmentButton);
@@ -185,7 +185,7 @@ public class SettingsScreen extends GlobalScreen {
             setItemIdsButton.active = false;
             this.removeWidget(setItemIdsButton);
             this.addWidget(alignmentButton);
-            alignmentButton.extractRenderState(graphics, mouseX, mouseY, delta);
+            alignmentButton.extractRenderState(graphics);
             int y2 = 90;
             int yPos2 = 200;
             if (ItemBlockerClient.isCenterAligned()) {
@@ -213,7 +213,11 @@ public class SettingsScreen extends GlobalScreen {
 
     @Override
     public void onClose() {
+        /*
         Screen screen = new ModsScreen(null);
+
+         */
+        Screen screen = null;
         if (!ItemBlockerClient.isModMenuInstalled) {
             screen = null;
         }

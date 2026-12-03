@@ -2,12 +2,12 @@ package com.itemblocker.api.screen.elements;
 
 import com.itemblocker.api.screen.AbstractItemWidget;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.input.InputWithModifiers;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
@@ -69,7 +69,7 @@ public class AnimatedButton extends AbstractButton {
     }
 
     @Override
-    public void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+    public void extractContents(GuiGraphicsExtractor graphics) {
         boolean hovering = isHovered();
         long now = System.nanoTime();
         float deltaSeconds = lastButtonFrameTimeNanos < 0 ? 0f : (now - lastButtonFrameTimeNanos) / 1_000_000_000f;
@@ -93,7 +93,7 @@ public class AnimatedButton extends AbstractButton {
         pose.scale(scale, scale);
         pose.translate(-centerX, -centerY);
 
-        graphics.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, 0, 0, width, height, width, height);
+        graphics.blit(GuiPipeline.TEXTURED, texture, x, y, 0, 0, width, height, width, height);
 
         pose.popMatrix();
     }

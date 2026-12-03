@@ -1,6 +1,6 @@
 package com.itemblocker.mixin.compat.pickupnotifications;
 
-import com.itemblocker.client.ItemBlockerClient;
+/*import com.itemblocker.client.ItemBlockerClient;
 import com.itemblocker.client.config.BlockedItemsConfig;
 import com.itemblocker.api.keymapping.KeyOptions;
 import me.roundaround.pickupnotifications.event.ItemPickup;
@@ -32,3 +32,4 @@ public interface ItemPickupMixin {
     }
 
 }
+ */

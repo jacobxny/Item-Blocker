@@ -8,6 +8,7 @@ import com.itemblocker.client.config.PresetsConfig;
 import com.itemblocker.api.logging.Loggers;
 import com.itemblocker.client.screen.presets.edit.EditPresetScreen;
 import com.mojang.blaze3d.platform.cursor.CursorTypes;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
@@ -204,8 +205,8 @@ public class PresetsScreen extends GlobalScreen {
 
 
     @Override
-    public void extractRenderState(@NonNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-        super.extractRenderState(graphics, mouseX, mouseY, delta);
+    public void extractRenderState(@NonNull GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
 
         isShiftDown = minecraft.hasShiftDown();
 
@@ -226,10 +227,12 @@ public class PresetsScreen extends GlobalScreen {
                     0xFF888888
             );
         } else {
+            int mouseX = graphics.mouseX();
+            int mouseY = graphics.mouseY();
             this.renderButtons(graphics, l, listY, listHeight, mouseX, mouseY);
         }
-        this.exportPopup.extractRenderState(graphics, mouseX, mouseY, delta);
-        this.deletePopup.extractRenderState(graphics, mouseX, mouseY, delta);
+        this.exportPopup.extractRenderState(graphics);
+        this.deletePopup.extractRenderState(graphics);
     }
 
     private void renderButtons(GuiGraphicsExtractor graphics, ListLayout l, int listY, int listHeight, int mouseX, int mouseY) {
@@ -295,7 +298,7 @@ public class PresetsScreen extends GlobalScreen {
                     PresetsConfig.applyPreset(entry.name, true);
                     toastTest = "itemblocker.text.apply_clear";
                 }
-                this.addToast(Component.translatable(toastTest), Component.translatable("itemblocker.text.applied", entry.name));
+                this.addToast(Component.translatable(toastTest), Component.translatable("itemblocker.text.applied", Component.literal(entry.name).withStyle(ChatFormatting.YELLOW)));
                 this.playClickSound();
                 Loggers.PRESETS_LOGGER.info("Applied preset: {}", entry.name);
             }

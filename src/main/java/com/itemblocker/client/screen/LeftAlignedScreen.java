@@ -130,8 +130,8 @@ public class LeftAlignedScreen extends LeftAlignedItemWidget {
 
 
     @Override
-    public void extractRenderState(@NonNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-        super.extractRenderState(graphics, mouseX, mouseY, delta);
+    public void extractRenderState(@NonNull GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
         if (invalidIDStartTime >= 0) {
             int color = fadeManager.fadeOut(Fade.LONG_RED_FADE, invalidIDStartTime);
             graphics.text(this.font, Component.translatable("itemblocker.text.invald_id"), this.width / 2 - 103, 27, color, false);

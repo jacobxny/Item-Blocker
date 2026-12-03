@@ -5,10 +5,12 @@ import com.itemblocker.api.enums.AlignmentMode;
 import com.itemblocker.api.item.ItemUtil;
 import com.itemblocker.api.logging.Loggers;
 import com.itemblocker.api.raycasting.RaycastUtils;
+import com.itemblocker.client.ItemBlockerClient;
 import com.itemblocker.client.config.BlockedItemsConfig;
 import com.itemblocker.client.config.PresetsConfig;
 import com.itemblocker.client.screen.BlockedItemsScreen;
 import com.itemblocker.client.screen.LeftAlignedScreen;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
@@ -55,6 +57,7 @@ public class KeyHandler {
         if (BlockedItemsConfig.devFlagsEnabled()) {
             if (options.loadConfigKey.consumeClick()) {
                 BlockedItemsConfig.load();
+                ItemBlockerClient.isDev = BlockedItemsConfig.devFlagsEnabled();
                 PresetsConfig.load();
                 Loggers.CLIENT_LOGGER.info("Loaded configs!");
             }
@@ -63,10 +66,10 @@ public class KeyHandler {
 
         if (options.toggleFilterKey.consumeClick()) {
             if (options.isToggled()) {
-                minecraft.player.sendOverlayMessage(Component.translatable("itemblocker.text.disabled"));
+                minecraft.player.sendOverlayMessage(Component.translatable("itemblocker.text.filter", Component.translatable("itemblocker.text.disabled").withStyle(ChatFormatting.RED)));
                 options.setToggled(false);
             } else {
-                minecraft.player.sendOverlayMessage(Component.translatable("itemblocker.text.enabled"));
+                minecraft.player.sendOverlayMessage(Component.translatable("itemblocker.text.filter", Component.translatable("itemblocker.text.enabled").withStyle(ChatFormatting.GREEN)));
                 options.setToggled(true);
             }
         }
@@ -81,7 +84,7 @@ public class KeyHandler {
         if (options.isTemporaryAllowPressed() && minecraft.player != null) {
             Component key = options.temporaryBypassKey.getTranslatedKeyMessage();
             String stringKey = key.getString();
-            minecraft.player.sendOverlayMessage(Component.translatable("itemblocker.text.temporary_disabled", stringKey));
+            minecraft.player.sendOverlayMessage(Component.translatable("itemblocker.text.temporary_disabled", Component.literal(stringKey).withStyle(ChatFormatting.YELLOW)));
         }
 
 

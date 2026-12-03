@@ -44,7 +44,7 @@ public abstract class ClientPacketListenerMixin {
     public void isFromGround(ClientboundTakeItemEntityPacket packet, CallbackInfo ci) {
         ItemUtil.isItemFromGround = true;
 
-        Entity entity = client.level.getEntity(packet.getItemId());
+        Entity entity = client.level.getEntity(packet.itemId());
         if (entity instanceof AbstractArrow arrow) {
             stack = arrow.getPickupItem();
             ItemUtil.setCurrentItemInMemory(stack);

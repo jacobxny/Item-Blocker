@@ -7,24 +7,26 @@ import com.itemblocker.client.config.BlockedItemsConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.NonNullList;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
+import org.spongepowered.asm.mixin.Unique;
 
 public class DroppingUtils {
 
     private static final Minecraft client = Minecraft.getInstance();
 
 
-    public static final int PLAYER_INVENTORY_SLOTS = 41;
 
 
     public static boolean isPlayerInventorySlot(Slot slot) {
         LocalPlayer player = client.player;
         return player != null
                 && slot.container == player.getInventory()
-                && slot.getContainerSlot() < PLAYER_INVENTORY_SLOTS;
+                && slot.getContainerSlot() < Inventory.INVENTORY_SIZE;
     }
 
     /**
@@ -66,6 +68,7 @@ public class DroppingUtils {
 
             Loggers.CLIENT_LOGGER.info("Dropping blocked item from slot {}: {}", slot.index, stack.getItem());
             try {
+                Loggers.CLIENT_LOGGER.info("Inventory slots = {}", Inventory.INVENTORY_SIZE);
                 dropSlot(player, slot);
             } catch (Exception e) {
                 Loggers.CLIENT_LOGGER.error("Failed to drop item via interaction manager", e);
@@ -79,6 +82,29 @@ public class DroppingUtils {
 
         client.gameMode.handleContainerInput(containerId, slot.index, 0, ContainerInput.PICKUP, player);
         client.gameMode.handleContainerInput(containerId, -999, 0, ContainerInput.PICKUP, player);
+    }
+
+    @Unique
+    public static boolean shouldHide(Slot slot) {
+        ItemStack stack = slot.getItem();
+
+        KeyOptions options = ItemBlockerClient.getOptions();
+        if (stack.isEmpty()) {
+            return false;
+        }
+        if (!options.isToggled() || options.isTemporaryAllowPressed()) {
+            return false;
+        }
+
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player == null || slot.container != player.getInventory()) {
+            return false;
+        }
+        if (slot.getContainerSlot() >= Inventory.INVENTORY_SIZE) {
+            return false;
+        }
+
+        return BlockedItemsConfig.isBlocked(stack);
     }
 
 }

@@ -13,12 +13,12 @@ import com.itemblocker.client.config.BlockedItemsConfig;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.cursor.CursorTypes;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -159,16 +159,18 @@ public abstract class AbstractItemWidget extends GlobalScreen  {
     }
 
     @Override
-    public void extractRenderState(@NonNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-        super.extractRenderState(graphics, mouseX, mouseY, delta);
+    public void extractRenderState(@NonNull GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
         this.itemsPerPage = (this.getListHeight() - 10) / 22;
         this.maxScroll = this.scrollbar.getMaxScroll();
 
-        this.renderWidget(graphics, mouseX, mouseY);
+        this.renderWidget(graphics);
     }
 
 
-    protected void renderWidget(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+    protected void renderWidget(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         int listY = this.getListY();
         int listHeight = this.getListHeight();
         List<ItemEntry> itemEntries = this.getActiveList();
@@ -248,7 +250,7 @@ public abstract class AbstractItemWidget extends GlobalScreen  {
 
         if (dt > 0f) {
             float velX = (mouseX - lastDragMouseX) / dt;
-            float targetTilt = Mth.clamp(-velX * TILT_VELOCITY_SCALE, -TILT_MAX_DEGREES, TILT_MAX_DEGREES);
+            float targetTilt = Math.clamp(-velX * TILT_VELOCITY_SCALE, -TILT_MAX_DEGREES, TILT_MAX_DEGREES);
             dragTiltAngle = approach(dragTiltAngle, targetTilt, TILT_RESPONSIVENESS, deltaSeconds);
         }
 
@@ -317,7 +319,7 @@ public abstract class AbstractItemWidget extends GlobalScreen  {
         if (stack != null && !stack.isEmpty()) {
             graphics.item(stack, 0, 0);
         } else {
-            graphics.blit(RenderPipelines.GUI_TEXTURED, MISSING_TEXTURE, 0, 0, 0, 0, 16, 16, 16, 16);
+            graphics.blit(GuiPipeline.TEXTURED, MISSING_TEXTURE, 0, 0, 0, 0, 16, 16, 16, 16);
         }
         pose.popMatrix();
     }
@@ -357,10 +359,10 @@ public abstract class AbstractItemWidget extends GlobalScreen  {
                 graphics.text(this.font, "X", removeX, yOffset + 4, hovered ? 0xFFFF5555 : 0xFFAAAAAA, false);
             }
             else if (hovered) {
-                graphics.blit(RenderPipelines.GUI_TEXTURED, GREEN_TICK_TEXTURE, removeX - 6, yOffset, 0, 0, 16, 16, 16, 16);
+                graphics.blit(GuiPipeline.TEXTURED, GREEN_TICK_TEXTURE, removeX - 6, yOffset, 0, 0, 16, 16, 16, 16);
             }
             else {
-                graphics.blit(RenderPipelines.GUI_TEXTURED, TICK_TEXTURE, removeX - 6, yOffset, 0, 0, 16, 16, 16, 16);
+                graphics.blit(GuiPipeline.TEXTURED, TICK_TEXTURE, removeX - 6, yOffset, 0, 0, 16, 16, 16, 16);
             }
         }
         else {
@@ -522,7 +524,7 @@ public abstract class AbstractItemWidget extends GlobalScreen  {
      */
     public void startShake(ItemEntry itemEntry, float intensity) {
         String itemId = itemEntry.itemId();
-        intensity = Mth.clamp(intensity, 0, 1);
+        intensity = Math.clamp(intensity, 0, 1);
         shakeTimers.put(itemId, intensity);
     }
 

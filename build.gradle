@@ -60,7 +60,7 @@ dependencies {
 	// Mixin Squared
 	implementation include("com.github.bawnorton.mixinsquared:mixinsquared-fabric:0.3.7-beta.1")
 
-	// Mod Menu
+	/*// Mod Menu
 	implementation "com.terraformersmc:modmenu:21.0.0-beta.1"
 
 	// Pickup Notifications
@@ -74,6 +74,8 @@ dependencies {
 
 	// Forge Config API
 	implementation "maven.modrinth:forge-config-api-port:JpKvrr9J"
+
+	 */
 
 
 

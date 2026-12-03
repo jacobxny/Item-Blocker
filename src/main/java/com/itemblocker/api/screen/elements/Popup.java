@@ -217,7 +217,9 @@ public class Popup extends AbstractWidget {
 
 
     @Override
-    protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+    protected void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         Font font = Minecraft.getInstance().font;
         Layout l = layout();
         int cx = l.x() + l.w() / 2;

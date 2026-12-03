@@ -6,8 +6,11 @@ import com.itemblocker.api.screen.AbstractItemWidget;
 import com.itemblocker.client.ItemBlockerClient;
 import com.itemblocker.api.logging.Loggers;
 import com.itemblocker.client.config.BlockedItemsConfig;
+/*
 import com.terraformersmc.modmenu.ModMenu;
 import com.terraformersmc.modmenu.util.mod.Mod;
+
+ */
 import net.minecraft.SharedConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.LoadingOverlay;
@@ -29,6 +32,7 @@ public abstract class MinecraftMixin {
             AbstractItemWidget.populateItems();
         }
         ItemBlockerClient.isDev = BlockedItemsConfig.devFlagsEnabled();
+        /*
         if (ItemBlockerClient.isModMenuInstalled) {
             for (Mod mod : ModMenu.MODS.values()) {
                 if (this.removeMod(mod)) {
@@ -37,12 +41,17 @@ public abstract class MinecraftMixin {
             }
         }
         Loggers.CLIENT_LOGGER.info("Mod list: {}", ItemBlockerClient.currentModList);
+
+         */
     }
 
+    /*
     @Unique
     private boolean removeMod(Mod mod) {
         return mod.getBadges().contains(Mod.Badge.LIBRARY);
     }
+
+     */
 
 
     @Inject(method = "tick", at = @At("HEAD"))

@@ -48,8 +48,8 @@ public abstract class GlobalScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(@NonNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-        super.extractRenderState(graphics, mouseX, mouseY, delta);
+    public void extractRenderState(@NonNull GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
         graphics.centeredText(this.font, this.title, this.width / 2, 15, Colors.WHITE);
         int versionWidth = this.font.width(ItemBlockerClient.MOD_VERSION);
         int versionX = this.width - versionWidth - 2;
@@ -90,7 +90,7 @@ public abstract class GlobalScreen extends Screen {
     }
 
     public void playClickSound() {
-        soundManager.play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1));
+        soundManager.play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK));
     }
 
     public void registerCustomCursors() {

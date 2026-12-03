@@ -142,7 +142,7 @@ public class TutorialStep {
 
     @FunctionalInterface
     public interface Reveal {
-        void draw(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta);
+        void draw(GuiGraphicsExtractor graphics);
     }
 
 }

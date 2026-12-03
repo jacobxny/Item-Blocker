@@ -48,18 +48,18 @@ public abstract class HudMixin {
 
     @WrapOperation(method = "extractSlot", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;itemDecorations(Lnet/minecraft/client/gui/Font;Lnet/minecraft/world/item/ItemStack;II)V"))
     public void cancelItemText(GuiGraphicsExtractor instance, Font font, ItemStack itemStack, int x, int y, Operation<Void> original) {
-        if (!options.isToggled()) {
+        if (options.isTemporaryAllowPressed()) {
             original.call(instance, font, itemStack, x, y);
-            return;
         }
-        else if (options.isTemporaryAllowPressed()) {
+        else if (!options.isToggled()) {
             original.call(instance, font, itemStack, x, y);
-            return;
         }
         else if (BlockedItemsConfig.isBlocked(itemStack)) {
             original.call(instance, font, ItemStack.EMPTY, x, y);
         }
-        original.call(instance, font, itemStack, x, y);
+        else {
+            original.call(instance, font, itemStack, x, y);
+        }
     }
 
 }

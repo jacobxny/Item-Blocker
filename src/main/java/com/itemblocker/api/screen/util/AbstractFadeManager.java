@@ -44,7 +44,7 @@ public abstract class AbstractFadeManager {
             } else {
                 float fadeProgress = (elapsed - fadeStart) / (duration - fadeStart);
                 alpha = (int) (255 * (1f - fadeProgress));
-                alpha = Mth.clamp(alpha, 0, 255);
+                alpha = Math.clamp(alpha, 0, 255);
             }
             return (alpha << 24) | color;
         }
@@ -63,7 +63,7 @@ public abstract class AbstractFadeManager {
             } else {
                 float fadeProgress = (elapsed - fadeStart) / (duration - fadeStart);
                 alpha = (int) (targetAlpha * fadeProgress);
-                alpha = Mth.clamp(alpha, 0, targetAlpha);
+                alpha = Math.clamp(alpha, 0, targetAlpha);
             }
             return (alpha << 24) | rgb;
         }
@@ -102,7 +102,7 @@ public abstract class AbstractFadeManager {
             alpha = targetAlpha;
         }
 
-        alpha = Mth.clamp(alpha, 0, targetAlpha);
+        alpha = Math.clamp(alpha, 0, targetAlpha);
         return (alpha << 24) | rgb;
     }
 

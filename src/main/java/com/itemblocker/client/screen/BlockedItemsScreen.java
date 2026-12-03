@@ -166,8 +166,8 @@ public class BlockedItemsScreen extends AbstractItemWidget {
 
 
     @Override
-    public void extractRenderState(@NonNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-        super.extractRenderState(graphics, mouseX, mouseY, delta);
+    public void extractRenderState(@NonNull GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
         if (invalidIDStartTime >= 0) {
             int color = fadeManager.fadeOut(Fade.LONG_RED_FADE, invalidIDStartTime);
             graphics.text(this.font, Component.translatable("itemblocker.text.invald_id"), this.width / 2 - 103, 27, color, false);
@@ -200,7 +200,7 @@ public class BlockedItemsScreen extends AbstractItemWidget {
             graphics.text(this.font, toRender, (this.width / 2) - this.font.width(toRender) / 2, 27, color, false);
         }
 
-        this.renderTutorial(graphics, mouseX, mouseY, delta);
+        this.renderTutorial(graphics);
         if (inTutorial && (Util.getMillis() - tutorialStartTime) / 1000f >= tutorialTotalSeconds) {
             this.finishTutorial();
         }
@@ -219,7 +219,7 @@ public class BlockedItemsScreen extends AbstractItemWidget {
      * {@link TutorialStep.Builder#pointAt(IntSupplier, IntSupplier)} to point the arrow at a specific point. A box is required to create a tutorial step!
      * <br></br>
      * 3. To make it highlight a screen element, you can use {@link TutorialStep.Builder#reveal(TutorialStep.Reveal)} and include the element rendering method,
-     * most likely {@link AbstractWidget#extractRenderState(GuiGraphicsExtractor, int, int, float)} )} in a lambda.
+     * most likely {@link AbstractWidget#extractRenderState(GuiGraphicsExtractor)} )} in a lambda.
      * <br></br>
      * 4. You can also add an optional outline around a specific widget by either using {@link Rect#of(AbstractWidget)}
      * or by providing specific coordinates by using {@code new Rect(int, int, int, int)}
@@ -233,32 +233,32 @@ public class BlockedItemsScreen extends AbstractItemWidget {
                 TutorialStep.step("itemblocker.tutorial.item_ids")
                         .box(() -> width / 2 - 300, () -> height / 2 - 20, 180)
                         .pointAt(() -> inputField.getX(), () -> inputField.getY() + 20)
-                        .reveal((g, mx, my, d) -> inputField.extractRenderState(g, mx, my, d))
+                        .reveal((g) -> inputField.extractRenderState(g))
                         .build(),
 
                 TutorialStep.step("itemblocker.tutorial.submit_item")
                         .box(() -> width / 2 + 100, () -> height / 2 - 10, 180)
                         .pointAt(() -> addButton.getX() + addButton.getWidth(), () -> addButton.getY() + addButton.getHeight())
                         .outline(() -> Rect.of(addButton))
-                        .reveal((g, mx, my, d) -> addButton.extractRenderState(g, mx, my, d))
+                        .reveal((g) -> addButton.extractRenderState(g))
                         .build(),
 
                 TutorialStep.step("itemblocker.tutorial.clear_all")
                         .box(() -> width / 2 - 180, () -> height / 2 + 40, 180)
                         .pointAt(() -> clearX + 9, () -> rowY + 17)
-                        .reveal((g, mx, my, d) -> clearButton.extractRenderState(g, mx, my, d))
+                        .reveal((g) -> clearButton.extractRenderState(g))
                         .build(),
 
                 TutorialStep.step("itemblocker.tutorial.options")
                         .box(() -> width / 2 - 50, () -> height / 2 + 40, 180)
                         .pointAt(() -> optionsX + 9, () -> rowY + 17)
-                        .reveal((g, mx, my, d) -> settingsButton.extractRenderState(g, mx, my, d))
+                        .reveal((g) -> settingsButton.extractRenderState(g))
                         .build(),
 
                 TutorialStep.step("itemblocker.tutorial.presets")
                         .box(() -> width / 2 + 30, () -> height / 2 + 20, 200)
                         .pointAt(() -> presetsX + 9, () -> rowY + 17)
-                        .reveal((g, mx, my, d) -> presetsButton.extractRenderState(g, mx, my, d))
+                        .reveal((g) -> presetsButton.extractRenderState(g))
                         .seconds(6f)
                         .build(),
 
@@ -266,7 +266,7 @@ public class BlockedItemsScreen extends AbstractItemWidget {
                         .box(() -> width / 2 - 310, () -> getListY() + getListHeight() / 2 - 30, 176)
                         .pointAt(this::getListX, () -> getListY() + getListHeight() / 2)
                         .outline(() -> new Rect(getListX(), getListY(), getListWidth(), getListHeight()))
-                        .reveal((g, mx, my, d) -> renderWidget(g, mx, my))
+                        .reveal(this::renderWidget)
                         .seconds(7.5f)
                         .build(),
 
@@ -287,7 +287,7 @@ public class BlockedItemsScreen extends AbstractItemWidget {
     }
 
 
-    private void renderTutorial(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+    private void renderTutorial(GuiGraphicsExtractor graphics) {
         if (!inTutorial || tutorialSteps.isEmpty()) {
             return;
         }
@@ -315,7 +315,7 @@ public class BlockedItemsScreen extends AbstractItemWidget {
         int black = fadeManager.fadeInOut(new Fade(0xFF000000, step.seconds(), FADE_IN, FADE_OUT), stepStart);
 
         if (step.reveal() != null) {
-            step.reveal().draw(graphics, mouseX, mouseY, delta);
+            step.reveal().draw(graphics);
         }
 
         if (step.outline() != null) {

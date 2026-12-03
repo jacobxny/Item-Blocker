@@ -9,23 +9,23 @@
     "server.ServerPlayerMixin"
   ],
   "client": [
-    "screen.CursorTypeInvoker",
     "ClientPacketListenerMixin",
     "MinecraftMixin",
     "MultiPlayerGameModeMixin",
     "OptionsMixin",
-    "compat.pickupnotifications.ItemPickupMixin",
-    "compat.pickupnotifier.AddEntriesHandlerMixin",
     "renderer.ArmedEntityRenderStateMixin",
-    "renderer.projectile.ArrowRendererMixin",
     "renderer.AvatarRendererMixin",
     "renderer.ItemEntityRendererMixin",
     "renderer.ItemInHandLayerMixin",
+    "renderer.projectile.ArrowRendererMixin",
     "renderer.projectile.ThrownTridentRendererMixin",
     "screen.AbstractContainerMenuMixin",
     "screen.AbstractContainerScreenMixin",
+    "screen.CursorTypeInvoker",
     "screen.GuiMixin",
-    "screen.HudMixin"
+    "screen.HudMixin",
+    "screen.SlotGroupMixin",
+    "screen.TooltipProviderMixin"
   ],
   "injectors": {
     "defaultRequire": 1

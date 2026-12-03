@@ -9,12 +9,12 @@ import com.itemblocker.client.config.BlockedItemsConfig;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.cursor.CursorTypes;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
@@ -105,15 +105,17 @@ public abstract class LeftAlignedItemWidget extends GlobalScreen {
     }
 
     @Override
-    public void extractRenderState(@NonNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-        super.extractRenderState(graphics, mouseX, mouseY, delta);
+    public void extractRenderState(@NonNull GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
         this.itemsPerPage = (this.getListHeight() - 10) / 22;
         this.maxScroll = Math.max(0, this.getItemList().size() - itemsPerPage);
-        this.scrollOffset = Mth.clamp(this.scrollOffset, 0, this.maxScroll);
-        this.renderWidget(graphics, mouseX, mouseY, delta);
+        this.scrollOffset = Math.clamp(this.scrollOffset, 0, this.maxScroll);
+        this.renderWidget(graphics);
     }
 
-    private void renderWidget(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+    private void renderWidget(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         int listY = this.getListY();
         int listHeight = this.getListHeight();
         List<ItemEntry> itemEntries = this.getItemList();
@@ -309,7 +311,7 @@ public abstract class LeftAlignedItemWidget extends GlobalScreen {
         float visibleFraction = (float) itemsPerPage / totalItems;
 
         int minThumbHeight = Math.min(SCROLLBAR_MIN_THUMB_HEIGHT, trackHeight);
-        int thumbHeight = Mth.clamp(Math.round(trackHeight * visibleFraction), minThumbHeight, trackHeight);
+        int thumbHeight = Math.clamp(Math.round(trackHeight * visibleFraction), minThumbHeight, trackHeight);
 
         int maxThumbTravel = trackHeight - thumbHeight;
         float scrollProgress = maxScroll <= 0 ? 0f : (float) scrollOffset / maxScroll;
@@ -348,14 +350,14 @@ public abstract class LeftAlignedItemWidget extends GlobalScreen {
             if (canScrollUp) {
                 this.playClickSound();
             }
-            scrollOffset = Mth.clamp(scrollOffset - 1, 0, maxScroll);
+            scrollOffset = Math.clamp(scrollOffset - 1, 0, maxScroll);
             return true;
         }
         if (my >= trackY1 - SCROLLBAR_ARROW_HEIGHT) {
             if (canScrollDown) {
                 this.playClickSound();
             }
-            scrollOffset = Mth.clamp(scrollOffset + 1, 0, maxScroll);
+            scrollOffset = Math.clamp(scrollOffset + 1, 0, maxScroll);
             return true;
         }
 
@@ -395,9 +397,9 @@ public abstract class LeftAlignedItemWidget extends GlobalScreen {
             return;
         }
 
-        int relativeY = Mth.clamp(desiredThumbY - this.scrollbarTrackY0(), 0, maxThumbTravel);
+        int relativeY = Math.clamp(desiredThumbY - this.scrollbarTrackY0(), 0, maxThumbTravel);
         float progress = (float) relativeY / maxThumbTravel;
-        scrollOffset = Mth.clamp(Math.round(progress * maxScroll), 0, maxScroll);
+        scrollOffset = Math.clamp(Math.round(progress * maxScroll), 0, maxScroll);
     }
 
 
@@ -414,7 +416,7 @@ public abstract class LeftAlignedItemWidget extends GlobalScreen {
 
         if (dt > 0f) {
             float velX = (mouseX - lastDragMouseX) / dt;
-            float targetTilt = Mth.clamp(-velX * TILT_VELOCITY_SCALE, -TILT_MAX_DEGREES, TILT_MAX_DEGREES);
+            float targetTilt = Math.clamp(-velX * TILT_VELOCITY_SCALE, -TILT_MAX_DEGREES, TILT_MAX_DEGREES);
             dragTiltAngle = this.approach(dragTiltAngle, targetTilt, TILT_RESPONSIVENESS, deltaSeconds);
         }
 
@@ -481,7 +483,7 @@ public abstract class LeftAlignedItemWidget extends GlobalScreen {
         if (stack != null && !stack.isEmpty()) {
             graphics.item(stack, 0, 0);
         } else {
-            graphics.blit(RenderPipelines.GUI_TEXTURED, MISSING_TEXTURE, 0, 0, 0, 0, 16, 16, 16, 16);
+            graphics.blit(GuiPipeline.TEXTURED, MISSING_TEXTURE, 0, 0, 0, 0, 16, 16, 16, 16);
         }
         pose.popMatrix();
     }
@@ -647,7 +649,7 @@ public abstract class LeftAlignedItemWidget extends GlobalScreen {
      * @param intensity Float value: The amount the item should shake between 0 - 1. Intensity is also based on tick speed, higher tick speed = higher intensity.
      */
     public void startShake(String itemId, float intensity) {
-        intensity = Mth.clamp(intensity, 0, 1);
+        intensity = Math.clamp(intensity, 0, 1);
         shakeTimers.put(itemId, intensity);
     }
 
@@ -657,7 +659,7 @@ public abstract class LeftAlignedItemWidget extends GlobalScreen {
      */
 
     private void shakeAllItems(float intensity) {
-        intensity = Mth.clamp(intensity, 0, 1);
+        intensity = Math.clamp(intensity, 0, 1);
         for (ItemEntry entry : this.getItemList()) {
             String itemId = entry.itemId();
             shakeTimers.put(itemId, intensity);

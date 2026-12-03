@@ -74,12 +74,12 @@ public class Scrollbar extends AbstractWidget {
     }
 
     public int getScrollOffset() {
-        scrollOffset = Mth.clamp(scrollOffset, 0, getMaxScroll());
+        scrollOffset = Math.clamp(scrollOffset, 0, getMaxScroll());
         return scrollOffset;
     }
 
     public void setScrollOffset(int offset) {
-        scrollOffset = Mth.clamp(offset, 0, getMaxScroll());
+        scrollOffset = Math.clamp(offset, 0, getMaxScroll());
     }
 
     public void scrollBy(int amount) {
@@ -137,7 +137,7 @@ public class Scrollbar extends AbstractWidget {
         float visibleFraction = (float) visible / total;
 
         int minThumb = Math.min(minThumbHeight, trackHeight);
-        int thumbHeight = Mth.clamp(Math.round(trackHeight * visibleFraction), minThumb, trackHeight);
+        int thumbHeight = Math.clamp(Math.round(trackHeight * visibleFraction), minThumb, trackHeight);
 
         int maxTravel = trackHeight - thumbHeight;
         int maxScroll = getMaxScroll();
@@ -162,13 +162,15 @@ public class Scrollbar extends AbstractWidget {
             return;
         }
 
-        int relativeY = Mth.clamp(desiredThumbY - trackY0(), 0, maxTravel);
+        int relativeY = Math.clamp(desiredThumbY - trackY0(), 0, maxTravel);
         float progress = (float) relativeY / maxTravel;
-        scrollOffset = Mth.clamp(Math.round(progress * maxScroll), 0, maxScroll);
+        scrollOffset = Math.clamp(Math.round(progress * maxScroll), 0, maxScroll);
     }
 
     @Override
-    protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+    protected void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         if (!isVisible()) {
             draggingThumb = false;
             return;
