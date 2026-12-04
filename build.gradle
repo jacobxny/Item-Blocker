@@ -108,7 +108,7 @@ def displayVersion = version.toString()
 
 publishMods {
 	changelog = ""
-	type = STABLE
+	type = BETA
 	file = jar.archiveFile
 	modLoaders.add("fabric")
 	changelog = file("changelog.md").text
