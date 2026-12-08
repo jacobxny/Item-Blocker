@@ -46,7 +46,7 @@ public class EditPresetNameScreen extends GlobalScreen {
         this.addRenderableWidget(this.nameField);
         this.setInitialFocus(this.nameField);
 
-        this.saveButton = Button.builder(Component.translatable("key.keyboard.ac.save"), button -> {
+        this.saveButton = Button.builder(Component.translatable("selectWorld.edit.save"), button -> {
                     this.rename();
                 })
                 .bounds(this.width / 2 - 100, 90, 95, 20)
