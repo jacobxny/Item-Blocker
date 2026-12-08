@@ -1,4 +1,4 @@
-/*package com.itemblocker.init;
+package com.itemblocker.init;
 
 import com.itemblocker.api.enums.AlignmentMode;
 import com.itemblocker.client.config.BlockedItemsConfig;
@@ -21,4 +21,3 @@ public class ModMenuInit implements ModMenuApi  {
     }
 
 }
- */
