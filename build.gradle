@@ -60,8 +60,9 @@ dependencies {
 	// Mixin Squared
 	implementation include("com.github.bawnorton.mixinsquared:mixinsquared-fabric:0.3.7-beta.1")
 
-	/*// Mod Menu
-	implementation "com.terraformersmc:modmenu:21.0.0-beta.1"
+	// Mod Menu
+	implementation "com.terraformersmc:modmenu:22.0.0-beta.1"
+	/*
 
 	// Pickup Notifications
 	implementation "maven.modrinth:wWiJfmyy:3.0.1+26.3-fabric"
@@ -106,9 +107,14 @@ java {
 
 def displayVersion = version.toString()
 
+// Don't use this, because it like won't work without an access token from me.
+// You can try if you want, I guess... it won't work though.
 publishMods {
 	changelog = ""
-	type = BETA
+	type = STABLE
+	if (minecraft_version.contains("rc") || minecraft_version.contains("pre")) {
+		type = BETA
+	}
 	file = jar.archiveFile
 	modLoaders.add("fabric")
 	changelog = file("changelog.md").text
