@@ -25,6 +25,7 @@
     "screen.GuiMixin",
     "screen.HudMixin",
     "screen.SlotGroupMixin",
+    "screen.TittleScreenMixin",
     "screen.TooltipProviderMixin"
   ],
   "injectors": {
