@@ -13,6 +13,7 @@ import com.itemblocker.client.screen.LeftAlignedScreen;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.item.ItemStack;
 
 
@@ -22,6 +23,8 @@ public class KeyHandler {
     private final Minecraft minecraft;
 
     private final KeyOptions options;
+
+    private boolean wasBypassDown = false;
 
     public KeyHandler(Minecraft minecraft, KeyOptions options) {
         this.minecraft = minecraft;
@@ -79,13 +82,25 @@ public class KeyHandler {
         }
 
 
-        options.setIsTemporaryAllowPressed(options.temporaryBypassKey.isDown());
 
-        if (options.isTemporaryAllowPressed() && minecraft.player != null) {
-            Component key = options.temporaryBypassKey.getTranslatedKeyMessage();
-            String stringKey = key.getString();
-            minecraft.player.sendOverlayMessage(Component.translatable("itemblocker.text.temporary_disabled", Component.literal(stringKey).withStyle(ChatFormatting.YELLOW)));
+        boolean down = options.temporaryBypassKey.isDown();
+        boolean justPressed = down && !wasBypassDown;
+        wasBypassDown = down;
+
+        options.setIsTemporaryAllowPressed(down);
+
+        boolean showMessage = BlockedItemsConfig.onlyFlashMessage() ? justPressed : down;
+
+        if (showMessage && minecraft.player != null) {
+            MutableComponent key = (MutableComponent) options.temporaryBypassKey.getTranslatedKeyMessage();
+            minecraft.player.sendOverlayMessage(
+                    Component.translatable(
+                            "itemblocker.text.temporary_disabled",
+                            key.withStyle(ChatFormatting.YELLOW)
+                    )
+            );
         }
+
 
 
         if (!options.isTemporaryAllowPressed()) {
