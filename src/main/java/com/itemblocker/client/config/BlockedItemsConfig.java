@@ -54,6 +54,7 @@ public abstract class BlockedItemsConfig {
     private static boolean enableDevFlags = FabricLoader.getInstance().isDevelopmentEnvironment();
     private static boolean hasDoneTutorial = false;
     private static boolean listItemsAlphabetically = true;
+    private static boolean temporarilyShowBypassMessage = false;
 
 
 
@@ -99,6 +100,7 @@ public abstract class BlockedItemsConfig {
                 enableDevFlags = data.enableDevFlags;
                 hasDoneTutorial = data.hasDoneTutorial;
                 listItemsAlphabetically = data.listItemsAlphabetically;
+                temporarilyShowBypassMessage = data.temporarilyShowBypassMessage;
             }
         } catch (Exception e) {
             Loggers.CLIENT_LOGGER.error("Failed to load config", e);
@@ -173,6 +175,7 @@ public abstract class BlockedItemsConfig {
             data.enableDevFlags = enableDevFlags;
             data.hasDoneTutorial = hasDoneTutorial;
             data.listItemsAlphabetically = listItemsAlphabetically;
+            data.temporarilyShowBypassMessage = temporarilyShowBypassMessage;
 
             String json5 = JANKSON.toJson(data).toJson(true, true);
             Files.writeString(CONFIG_PATH, json5);
@@ -189,6 +192,10 @@ public abstract class BlockedItemsConfig {
         Identifier id = BuiltInRegistries.ITEM.getKey(stack.getItem());
         String itemId = id.toString();
         return isBlocked(itemId);
+    }
+
+    public static boolean onlyFlashMessage() {
+        return temporarilyShowBypassMessage;
     }
 
     public static boolean isBlocked(@NotNull String itemId) {
@@ -295,6 +302,8 @@ public abstract class BlockedItemsConfig {
         public boolean hasDoneTutorial = false;
 
         public boolean listItemsAlphabetically = true;
+
+        public boolean temporarilyShowBypassMessage = false;
     }
 
 
